@@ -16,6 +16,7 @@ en madera. Proyecto académico DSY1105, basado en el contexto Diseña Madera –
 - Sesión y favoritos guardados con DataStore Preferences.
 - Seis soluciones con búsqueda por nombre o descripción y filtro por categoría.
 - Ficha de detalle con imagen de referencia y recurso técnico de ejemplo.
+- Pronóstico de tres días por ciudad en la ficha, con datos de Open-Meteo.
 - Listado de favoritos, mensaje de lista vacía y acceso al detalle.
 - Consulta con nombre, correo, categoría y descripción de al menos diez caracteres.
 - Imagen opcional seleccionada desde galería o capturada con la cámara del dispositivo.
@@ -75,6 +76,14 @@ Compose BOM 2026.02.01 y SDK de compilación/destino 37.
 
 Consultar [funciones de cada archivo](docs/GUIA_DE_ARCHIVOS.md) y
 [recorridos entre pantallas y capas](docs/ESTRUCTURA_MVVM.md).
+
+## API externa
+
+Abre una ficha del catálogo y selecciona **Ver pronóstico para mi obra**.
+Puedes cambiar de ciudad para consultar la máxima, la probabilidad de
+precipitación y el viento de los próximos tres días. La consulta usa HTTPS
+y requiere conexión a internet. Si falla, el diálogo permite reintentar o
+volver a la ficha. [Datos de Open-Meteo](https://open-meteo.com/).
 
 ## Pruebas
 
