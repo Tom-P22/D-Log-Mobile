@@ -85,6 +85,21 @@ precipitación y el viento de los próximos tres días. La consulta usa HTTPS
 y requiere conexión a internet. Si falla, el diálogo permite reintentar o
 volver a la ficha. [Datos de Open-Meteo](https://open-meteo.com/).
 
+## APK firmado
+
+Para compilar una versión firmada, define `DLOG_RELEASE_KEYSTORE` con la
+ruta absoluta del almacén JKS y configura `DLOG_RELEASE_STORE_PASSWORD` y
+`DLOG_RELEASE_KEY_PASSWORD` como variables de entorno. La configuración
+usa el alias `dlog-release`.
+
+```powershell
+.\gradlew.bat :app:assembleRelease
+```
+
+Con la firma configurada, el APK se genera en
+`app/build/outputs/apk/release/app-release.apk`. Guarda el JKS y sus
+contraseñas fuera del repositorio para poder firmar actualizaciones.
+
 ## Pruebas
 
 ```powershell
