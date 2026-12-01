@@ -24,8 +24,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
-import com.duoc.d_log_mobile.repository.CiudadPronostico
-import com.duoc.d_log_mobile.repository.DiaPronostico
+import com.duoc.d_log_mobile.model.CiudadPronostico
+import com.duoc.d_log_mobile.model.DiaPronostico
 import com.duoc.d_log_mobile.repository.PronosticoRepository
 import kotlinx.coroutines.CancellationException
 
@@ -37,10 +37,11 @@ fun PronosticoDialog(onCerrar: () -> Unit) {
     var dias by remember(ciudad, intento) { mutableStateOf<List<DiaPronostico>?>(null) }
     var error by remember(ciudad, intento) { mutableStateOf(false) }
     val enlaces = LocalUriHandler.current
+    val repositorio = remember { PronosticoRepository() }
 
     LaunchedEffect(ciudad, intento) {
         try {
-            dias = PronosticoRepository.obtener(ciudad)
+            dias = repositorio.obtener(ciudad)
         } catch (cancelacion: CancellationException) {
             throw cancelacion
         } catch (_: Exception) {

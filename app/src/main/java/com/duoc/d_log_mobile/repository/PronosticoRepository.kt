@@ -1,66 +1,31 @@
 package com.duoc.d_log_mobile.repository
 
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import org.json.JSONObject
+import com.duoc.d_log_mobile.model.CiudadPronostico
+import com.duoc.d_log_mobile.model.DiaPronostico
+import com.duoc.d_log_mobile.remote.OpenMeteoApiService
+import com.duoc.d_log_mobile.remote.RetrofitInstance
 import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URI
+import kotlin.math.round
 
-enum class CiudadPronostico(val nombre: String, val latitud: Double, val longitud: Double) {
-    SANTIAGO("Santiago", -33.45, -70.67),
-    VALPARAISO("Valparaíso", -33.05, -71.62),
-    CONCEPCION("Concepción", -36.83, -73.05),
-    TEMUCO("Temuco", -38.74, -72.60),
-    PUERTO_MONTT("Puerto Montt", -41.47, -72.94)
-}
+// El servicio se recibe por parámetro para poder reemplazarlo por un mock en las pruebas.
+class PronosticoRepository(
+    private val api: OpenMeteoApiService = RetrofitInstance.openMeteo
+) {
+    suspend fun obtener(ciudad: CiudadPronostico): List<DiaPronostico> {
+        val diario = api.obtenerPronostico(ciudad.latitud, ciudad.longitud).daily
+        val fechas = diario?.time.orEmpty()
+        if (fechas.isEmpty()) throw IOException("Pronóstico sin fechas")
 
-data class DiaPronostico(
-    val fecha: String,
-    val temperaturaMaxima: Int?,
-    val probabilidadPrecipitacion: Int?,
-    val vientoMaximo: Int?
-)
-
-object PronosticoRepository {
-    suspend fun obtener(ciudad: CiudadPronostico): List<DiaPronostico> =
-        withContext(Dispatchers.IO) {
-            val variables = "temperature_2m_max,precipitation_probability_max,wind_speed_10m_max"
-            val url = URI.create(
-                "https://api.open-meteo.com/v1/forecast?latitude=${ciudad.latitud}" +
-                    "&longitude=${ciudad.longitud}&daily=$variables" +
-                    "&timezone=America%2FSantiago&forecast_days=3"
-            ).toURL()
-            val conexion = url.openConnection() as HttpURLConnection
-            try {
-                conexion.connectTimeout = 8_000
-                conexion.readTimeout = 8_000
-                conexion.setRequestProperty("Accept", "application/json")
-                if (conexion.responseCode != HttpURLConnection.HTTP_OK) {
-                    throw IOException("Open-Meteo devolvió HTTP ${conexion.responseCode}")
-                }
-
-                val respuesta = conexion.inputStream.bufferedReader().use { it.readText() }
-                val diario = JSONObject(respuesta).getJSONObject("daily")
-                val fechas = diario.getJSONArray("time")
-                val temperaturas = diario.getJSONArray("temperature_2m_max")
-                val precipitaciones = diario.getJSONArray("precipitation_probability_max")
-                val vientos = diario.getJSONArray("wind_speed_10m_max")
-                if (fechas.length() == 0) throw IOException("Pronóstico sin fechas")
-
-                List(fechas.length()) { indice ->
-                    DiaPronostico(
-                        fecha = fechas.getString(indice),
-                        temperaturaMaxima = temperaturas.optDouble(indice).takeIf { it.isFinite() }
-                            ?.let { kotlin.math.round(it).toInt() },
-                        probabilidadPrecipitacion = precipitaciones.optDouble(indice).takeIf { it.isFinite() }
-                            ?.let { kotlin.math.round(it).toInt() },
-                        vientoMaximo = vientos.optDouble(indice).takeIf { it.isFinite() }
-                            ?.let { kotlin.math.round(it).toInt() }
-                    )
-                }
-            } finally {
-                conexion.disconnect()
-            }
+        return fechas.mapIndexed { indice, fecha ->
+            DiaPronostico(
+                fecha = fecha,
+                temperaturaMaxima = diario?.temperaturaMaxima.redondeado(indice),
+                probabilidadPrecipitacion = diario?.probabilidadPrecipitacion.redondeado(indice),
+                vientoMaximo = diario?.vientoMaximo.redondeado(indice)
+            )
         }
+    }
+
+    private fun List<Double?>?.redondeado(indice: Int): Int? =
+        this?.getOrNull(indice)?.takeIf { it.isFinite() }?.let { round(it).toInt() }
 }
