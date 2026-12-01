@@ -10,11 +10,18 @@ Los archivos Kotlin están en app/src/main/java/com/duoc/d_log_mobile.
 | model/LoginUiState.kt | Correo, clave, errores, sesión y carga |
 | model/ConsultaUiState.kt | Datos, imagen, URI pendiente y errores |
 | model/ConsultaErrores.kt | Mensajes individuales del formulario |
+| model/Pronostico.kt | Ciudades disponibles y datos de un día de pronóstico |
+| model/PronosticoUiState.kt | Ciudad, días, carga y error del pronóstico |
+| remote/OpenMeteoApiService.kt | Endpoint `GET v1/forecast` declarado para Retrofit |
+| remote/RetrofitInstance.kt | Cliente Retrofit con URL base, Gson y tiempo de espera |
+| remote/PronosticoResponse.kt | Forma del JSON que entrega Open-Meteo |
 | repository/SolucionRepository.kt | Seis soluciones sintéticas |
 | repository/PreferenciasRepository.kt | Lectura y escritura de sesión e IDs favoritos |
+| repository/PronosticoRepository.kt | Consulta el ApiService y convierte la respuesta |
 | viewmodel/LoginViewModel.kt | Validación de credenciales e inicio/cierre de sesión |
 | viewmodel/SolucionViewModel.kt | Acciones de catálogo y favoritos |
 | viewmodel/ConsultaViewModel.kt | Campos, validación y resultados de imagen |
+| viewmodel/PronosticoViewModel.kt | Carga, cambio de ciudad, error y reintento del pronóstico |
 | navigation/Routes.kt | Rutas e identificador de detalle |
 | navigation/AppNavigation.kt | Conexión de seis destinos y estado compartido |
 | ui/screens/LoginScreen.kt | Formulario de ingreso |
@@ -26,12 +33,13 @@ Los archivos Kotlin están en app/src/main/java/com/duoc/d_log_mobile.
 | ui/components/PantallaBase.kt | Título, ancho adaptable, espaciado y scroll |
 | ui/components/ImagenConsulta.kt | Vista previa con carga fuera del hilo principal y orientación corregida |
 | ui/components/ImagenBosque.kt | Fondo reutilizable cargado a resolución reducida en login y detalle |
+| ui/components/PronosticoDialog.kt | Diálogo del pronóstico con selector de ciudad, carga y reintento |
 | ui/utils/WindowSizeUtils.kt | Distingue ancho compacto de ventanas más amplias |
 | ui/utils/ImagenUtils.kt | Crea la URI de cámara, reduce imágenes y corrige su orientación EXIF |
 | res/drawable-nodpi/fondo_bosque.png | Imagen original del bosque sin escalado automático por densidad |
 | ui/theme/Theme.kt | Colores de madera y naturaleza, claros y oscuros |
 | res/xml/file_paths.xml | Limita FileProvider a la carpeta imagenes de la caché |
-| AndroidManifest.xml | Actividad inicial y FileProvider privado |
+| AndroidManifest.xml | Actividad inicial, FileProvider privado y permiso de internet |
 
 ## Funciones de sesión y preferencias
 
@@ -124,6 +132,9 @@ por eso editar conserva los datos y finalizar permite comenzar otra consulta vac
 | WindowSizeUtils: `esPantallaAncha()` | Consulta Window Size Classes y devuelve si el ancho no es compacto |
 | PantallaBase: `PantallaBase(...)` | Aplica título, scroll, ancho máximo y espaciado según la ventana |
 | Theme: `DLogMobileTheme(...)` | Selecciona colores claros u oscuros |
+| PronosticoRepository: `obtener(ciudad)` | Llama a Open-Meteo con las coordenadas y devuelve los días redondeados |
+| PronosticoViewModel: `seleccionarCiudad(ciudad)` | Cambia la ciudad, cancela la consulta anterior y carga la nueva |
+| PronosticoViewModel: `reintentar()` | Vuelve a consultar la ciudad actual después de un error |
 
 La cámara usa `TakePicture`; la galería usa `GetContent`. Cancelar la galería no
 llama a `actualizarImagen`, de modo que conserva la selección. FileProvider comparte
@@ -140,6 +151,10 @@ según el ancho; el resto comparte el ancho limitado y scroll de PantallaBase.
 - LoginViewModelTest: validaciones y credenciales de prueba.
 - SolucionViewModelTest: catálogo, búsqueda, filtros e IDs favoritos.
 - ConsultaViewModelTest: campos obligatorios, correo, longitud y limpieza.
+- PronosticoRepositoryTest: conversión de la respuesta, datos nulos, respuesta vacía
+  y error de red, con un mock de OpenMeteoApiService.
+- PronosticoViewModelTest: carga inicial, error y reintento, cambio de ciudad y
+  cancelación de la consulta anterior, con un mock de PronosticoRepository.
 - FlujoAppTest: navegación, login, favoritos, consulta y regreso para editar.
 - RecursosNativosTest: preferencias compartidas, URI y cancelación de fotografía.
 

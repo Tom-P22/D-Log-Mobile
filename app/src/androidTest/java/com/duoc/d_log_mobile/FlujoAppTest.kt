@@ -76,7 +76,7 @@ class FlujoAppTest {
         pulsar("Favoritos (1)")
         esperar("Tabique Estructural Volcomuro")
         capturar("favoritos")
-        pulsar("Volver")
+        volver()
         pulsar("Cerrar sesión")
         esperar("Iniciar sesión")
         assertFalse(runBlocking { preferencias.sesionIniciada.first() })
@@ -99,12 +99,13 @@ class FlujoAppTest {
         capturar("consulta_errores")
         regla.onNodeWithTag("consultaNombre").performScrollTo().performTextInput("Ana Perez")
         regla.onNodeWithTag("consultaCorreo").performScrollTo().performTextInput("ana@correo.cl")
-        regla.onNodeWithTag("consultaCategoria").performScrollTo().performTextInput("Muros")
+        regla.onNodeWithTag("consultaCategoria").performScrollTo().performClick()
+        regla.onNodeWithText("Muros").performClick()
         regla.onNodeWithTag("consultaDescripcion").performScrollTo().performTextInput("Consulta sobre un muro de madera")
         closeSoftKeyboard()
         pulsar("Ver resumen")
         esperar("Resumen de consulta")
-        regla.onNodeWithText("Nombre: Ana Perez").assertExists()
+        regla.onNodeWithText("Ana Perez").assertExists()
         pulsar("Editar consulta")
         regla.onNodeWithTag("consultaNombre").assertTextContains("Ana Perez")
         pulsar("Ver resumen")
@@ -121,11 +122,11 @@ class FlujoAppTest {
         regla.onNodeWithTag("consultaNombre").performScrollTo().performTextInput("Ana Perez")
         closeSoftKeyboard()
         val dispositivo = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-        pulsar("Seleccionar imagen")
+        pulsar("Galería")
         dispositivo.waitForIdle()
         dispositivo.dumpWindowHierarchy(File(contexto.filesDir, "galeria.xml"))
         volverDesdeRecurso(dispositivo)
-        pulsar("Tomar fotografía")
+        pulsar("Cámara")
         dispositivo.waitForIdle()
         dispositivo.dumpWindowHierarchy(File(contexto.filesDir, "camara.xml"))
         volverDesdeRecurso(dispositivo)
@@ -139,7 +140,7 @@ class FlujoAppTest {
         entrar()
         pulsar("Nueva consulta")
         val dispositivo = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-        pulsar("Tomar fotografía")
+        pulsar("Cámara")
         val disparador = dispositivo.wait(Until.findObject(By.res("com.android.camera2", "shutter_button")), 10000)
         assertNotNull("La cámara del emulador debe mostrar el disparador", disparador)
         disparador.click()
@@ -162,7 +163,7 @@ class FlujoAppTest {
                     eraseColor(android.graphics.Color.rgb(70, 110, 60))
                 }.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, it)
             }
-            pulsar("Seleccionar imagen")
+            pulsar("Galería")
             dispositivo.waitForIdle()
             val foto = dispositivo.wait(Until.findObject(By.descContains("Photo taken")), 10000)
             dispositivo.dumpWindowHierarchy(File(contexto.filesDir, "galeria_con_imagen.xml"))
@@ -191,7 +192,7 @@ class FlujoAppTest {
             pulsar("Ver resumen")
             regla.onNodeWithText("Ingresa tu correo").assertExists()
             capturar("consulta_horizontal")
-            pulsar("Volver")
+            volver()
             esperar("Diseña Madera")
         } finally {
             dispositivo.setOrientationNatural()
@@ -225,6 +226,11 @@ class FlujoAppTest {
 
     private fun pulsar(texto: String) {
         regla.onNodeWithText(texto).performScrollTo().performClick()
+    }
+
+    // La flecha del encabezado no tiene texto, solo su descripción, y se desplaza con el contenido.
+    private fun volver() {
+        regla.onNodeWithContentDescription("Volver").performScrollTo().performClick()
     }
 
     private fun esperar(texto: String) {
