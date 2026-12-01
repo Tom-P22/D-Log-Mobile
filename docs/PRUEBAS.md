@@ -21,8 +21,10 @@ Resultados en Medium Phone API 36.0:
 - Lint: sin errores; 39 avisos de recursos sin uso, iconos duplicados y sugerencias de estilo.
 - En el emulador se probaron Santiago, Concepción y Puerto Montt; la rotación conserva
   los datos y, en modo avión, el error permite reintentar al recuperar la conexión.
-- Las pruebas instrumentadas no compilan: FlujoAppTest usa UI Automator, pero la
-  dependencia `androidx.uiautomator` se quitó de app/build.gradle.kts el 23 de octubre.
+- Diez pruebas instrumentadas aprobadas. Para lograrlo se restauró la dependencia
+  `androidx.uiautomator`, quitada de app/build.gradle.kts el 23 de octubre, y FlujoAppTest
+  se ajustó a la interfaz rediseñada: botones Galería y Cámara, categoría en menú
+  desplegable, flecha Volver del encabezado y resumen con etiqueta y valor separados.
 
 ## Correcciones del 23 de octubre de 2026
 
