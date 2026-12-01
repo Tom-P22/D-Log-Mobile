@@ -25,6 +25,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import com.duoc.d_log_mobile.R
 import com.duoc.d_log_mobile.model.Solucion
 import com.duoc.d_log_mobile.ui.components.PantallaBase
+import com.duoc.d_log_mobile.ui.components.PronosticoDialog
 import com.duoc.d_log_mobile.ui.utils.drawablePorNombre
 import androidx.compose.ui.platform.LocalContext
 
@@ -47,6 +51,11 @@ fun DetalleScreen(
     guardando: Boolean = false,
     mensaje: String? = null
 ) {
+    var mostrarPronostico by rememberSaveable(solucion?.id) { mutableStateOf(false) }
+    if (solucion != null && mostrarPronostico) {
+        PronosticoDialog(onCerrar = { mostrarPronostico = false })
+    }
+
     val colorFavorito by animateColorAsState(
         if (esFavorita) MaterialTheme.colorScheme.primaryContainer
         else MaterialTheme.colorScheme.surfaceVariant,
@@ -132,6 +141,13 @@ fun DetalleScreen(
                     )
                     Spacer(Modifier.size(8.dp))
                     Text(if (esFavorita) "Quitar de favoritos" else "Guardar en favoritos")
+                }
+                OutlinedButton(
+                    onClick = { mostrarPronostico = true },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Text("Ver pronóstico para mi obra")
                 }
                 Button(
                     onClick = onVolver,
