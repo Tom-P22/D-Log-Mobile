@@ -3,6 +3,8 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+val releaseKeystore = providers.environmentVariable("DLOG_RELEASE_KEYSTORE")
+
 android {
     namespace = "com.duoc.d_log_mobile"
     compileSdk {
@@ -19,11 +21,24 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (releaseKeystore.isPresent) {
+            create("release") {
+                storeFile = file(releaseKeystore.get())
+                storeType = "JKS"
+                storePassword = providers.environmentVariable("DLOG_RELEASE_STORE_PASSWORD").get()
+                keyAlias = "dlog-release"
+                keyPassword = providers.environmentVariable("DLOG_RELEASE_KEY_PASSWORD").get()
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             optimization {
-                enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
+                // Partial R8 optimization with the current dependencies causes an IllegalAccessError at launch.
+                enable = false
             }
         }
     }
