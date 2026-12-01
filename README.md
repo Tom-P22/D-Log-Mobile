@@ -8,8 +8,7 @@ en madera. Proyecto académico DSY1105, basado en el contexto Diseña Madera –
 - Tomás Peña
 - Marcelo Salas
 - Fernando Villalobos
-- Número de grupo: pendiente de completar por el equipo.
-
+- Número de grupo: 2
 ## Funciones
 
 - Inicio de sesión local con errores por campo y cuenta de demostración.
