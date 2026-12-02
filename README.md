@@ -106,18 +106,34 @@ PronosticoDialog → PronosticoViewModel → PronosticoRepository → OpenMeteoA
 
 ## APK firmado
 
-Para compilar una versión firmada, define `DLOG_RELEASE_KEYSTORE` con la
-ruta absoluta del almacén JKS y configura `DLOG_RELEASE_STORE_PASSWORD` y
-`DLOG_RELEASE_KEY_PASSWORD` como variables de entorno. La configuración
-usa el alias `dlog-release`.
+La forma más simple es el script del proyecto. Busca el keystore `dlog-release`
+en el Escritorio (o recibe otra ruta con `-Keystore`), pide la contraseña sin
+mostrarla, lee el alias con `keytool`, compila el release y verifica la firma
+con `apksigner`:
 
 ```powershell
-.\gradlew.bat :app:assembleRelease
+powershell -ExecutionPolicy Bypass -File scripts\generar-apk-firmado.ps1
 ```
 
-Con la firma configurada, el APK se genera en
-`app/build/outputs/apk/release/app-release.apk`. Guarda el JKS y sus
-contraseñas fuera del repositorio para poder firmar actualizaciones.
+`-ExecutionPolicy Bypass` solo aplica a esa ejecución; no cambia la configuración
+del equipo.
+
+Paso a paso, el script hace lo mismo que estos comandos. `build.gradle.kts` lee
+las variables de entorno; si no se define `DLOG_RELEASE_KEY_ALIAS`, usa el alias
+`dlog-release`:
+
+```powershell
+$env:DLOG_RELEASE_KEYSTORE = "C:\ruta\al\keystore"
+$env:DLOG_RELEASE_STORE_PASSWORD = "<contraseña>"
+$env:DLOG_RELEASE_KEY_PASSWORD = "<contraseña>"
+$env:DLOG_RELEASE_KEY_ALIAS = "<alias>"
+.\gradlew.bat :app:assembleRelease
+apksigner verify --print-certs app\build\outputs\apk\release\app-release.apk
+```
+
+El APK firmado se genera en `app/build/outputs/apk/release/app-release.apk`.
+Guarda el keystore y su contraseña fuera del repositorio para poder firmar
+actualizaciones. Las contraseñas solo existen en la terminal mientras se compila.
 
 ## Pruebas
 
