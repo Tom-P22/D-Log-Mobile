@@ -14,39 +14,26 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
-import com.duoc.d_log_mobile.repository.CiudadPronostico
-import com.duoc.d_log_mobile.repository.DiaPronostico
-import com.duoc.d_log_mobile.repository.PronosticoRepository
-import kotlinx.coroutines.CancellationException
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.duoc.d_log_mobile.model.CiudadPronostico
+import com.duoc.d_log_mobile.viewmodel.PronosticoViewModel
 
 @Composable
-fun PronosticoDialog(onCerrar: () -> Unit) {
-    var ciudad by rememberSaveable { mutableStateOf(CiudadPronostico.SANTIAGO) }
+fun PronosticoDialog(
+    onCerrar: () -> Unit,
+    viewModel: PronosticoViewModel = viewModel()
+) {
+    val state by viewModel.uiState.collectAsState()
     var menuAbierto by remember { mutableStateOf(false) }
-    var intento by remember { mutableIntStateOf(0) }
-    var dias by remember(ciudad, intento) { mutableStateOf<List<DiaPronostico>?>(null) }
-    var error by remember(ciudad, intento) { mutableStateOf(false) }
     val enlaces = LocalUriHandler.current
-
-    LaunchedEffect(ciudad, intento) {
-        try {
-            dias = PronosticoRepository.obtener(ciudad)
-        } catch (cancelacion: CancellationException) {
-            throw cancelacion
-        } catch (_: Exception) {
-            error = true
-        }
-    }
 
     AlertDialog(
         onDismissRequest = onCerrar,
@@ -60,7 +47,7 @@ fun PronosticoDialog(onCerrar: () -> Unit) {
                     OutlinedButton(
                         onClick = { menuAbierto = true },
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text("Ciudad · ${ciudad.nombre}") }
+                    ) { Text("Ciudad · ${state.ciudad.nombre}") }
                     DropdownMenu(
                         expanded = menuAbierto,
                         onDismissRequest = { menuAbierto = false }
@@ -69,7 +56,7 @@ fun PronosticoDialog(onCerrar: () -> Unit) {
                             DropdownMenuItem(
                                 text = { Text(opcion.nombre) },
                                 onClick = {
-                                    ciudad = opcion
+                                    viewModel.seleccionarCiudad(opcion)
                                     menuAbierto = false
                                 }
                             )
@@ -77,18 +64,17 @@ fun PronosticoDialog(onCerrar: () -> Unit) {
                     }
                 }
 
-                val pronostico = dias
                 when {
-                    error -> {
+                    state.error -> {
                         Text("No se pudo cargar el pronóstico. Revisa tu conexión.")
-                        TextButton(onClick = { intento++ }) { Text("Reintentar") }
+                        TextButton(onClick = { viewModel.reintentar() }) { Text("Reintentar") }
                     }
-                    pronostico == null -> {
+                    state.cargando -> {
                         CircularProgressIndicator()
                         Text("Consultando pronóstico…")
                     }
                     else -> {
-                        pronostico.forEach { dia ->
+                        state.dias.forEach { dia ->
                             Column {
                                 Text(dia.fecha, style = MaterialTheme.typography.titleSmall)
                                 val maxima = dia.temperaturaMaxima?.let { "$it °C" } ?: "Sin dato"

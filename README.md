@@ -40,13 +40,15 @@ Contraseña: Demo1234
 ## Tecnología y estructura
 
 Kotlin, Jetpack Compose, Material 3, ViewModel, StateFlow, Navigation Compose,
-DataStore Preferences y contratos de cámara/galería. Un solo módulo app.
+DataStore Preferences, Retrofit con Gson y contratos de cámara/galería.
+Un solo módulo app.
 
 ```text
 com.duoc.d_log_mobile/
   MainActivity.kt
   model/          Datos y estados
-  repository/     Catálogo local y preferencias
+  remote/         ApiService, RetrofitInstance y respuesta de Open-Meteo
+  repository/     Catálogo local, preferencias y pronóstico
   viewmodel/      Validaciones y acciones
   navigation/     Rutas y conexión de pantallas
   ui/screens/     Pantallas
@@ -56,8 +58,10 @@ com.duoc.d_log_mobile/
 ```
 
 Las pantallas muestran datos y llaman funciones. Los ViewModels cambian el estado,
-y los repositorios entregan las fichas o guardan preferencias. No hay interfaces
-propias, inyección de dependencias ni capas adicionales.
+y los repositorios entregan las fichas, guardan preferencias o consultan la API.
+La única interfaz propia es el ApiService que Retrofit implementa. No hay inyección
+de dependencias: cada repositorio y ViewModel recibe su dependencia por constructor
+con un valor por defecto, lo que permite reemplazarla en las pruebas.
 
 Se conserva la configuración base: AGP 9.4.1, Gradle 9.6.0, Java 25 para el daemon,
 Compose BOM 2026.02.01 y SDK de compilación/destino 37.
@@ -70,6 +74,7 @@ Compose BOM 2026.02.01 y SDK de compilación/destino 37.
 | Catálogo y favoritos | HomeScreen, DetalleScreen, FavoritosScreen, SolucionViewModel y PreferenciasRepository |
 | Consulta y resumen | ConsultaScreen, ResumenScreen, ConsultaUiState y ConsultaViewModel |
 | Cámara y galería | ConsultaScreen, ImagenUtils, ImagenConsulta, FileProvider y file_paths.xml |
+| Pronóstico (API externa) | PronosticoDialog, PronosticoViewModel, PronosticoRepository, OpenMeteoApiService y RetrofitInstance |
 | Animaciones y carga | LoginScreen, ConsultaScreen, DetalleScreen y sus estados de ViewModel |
 | Adaptación y teclado | WindowSizeUtils, PantallaBase, HomeScreen, LoginScreen y MainActivity |
 
@@ -83,6 +88,21 @@ Puedes cambiar de ciudad para consultar la máxima, la probabilidad de
 precipitación y el viento de los próximos tres días. La consulta usa HTTPS
 y requiere conexión a internet. Si falla, el diálogo permite reintentar o
 volver a la ficha. [Datos de Open-Meteo](https://open-meteo.com/).
+
+La consulta se realiza con Retrofit:
+
+```text
+PronosticoDialog → PronosticoViewModel → PronosticoRepository → OpenMeteoApiService → Open-Meteo
+```
+
+| Archivo | Responsabilidad |
+| --- | --- |
+| remote/OpenMeteoApiService.kt | Declara `GET v1/forecast` y sus parámetros `@Query` |
+| remote/RetrofitInstance.kt | Crea Retrofit una vez, con URL base, Gson y espera de 8 segundos |
+| remote/PronosticoResponse.kt | Forma del JSON; `@SerializedName` conecta cada campo con su propiedad |
+| repository/PronosticoRepository.kt | Llama al servicio y convierte la respuesta en `DiaPronostico` |
+| viewmodel/PronosticoViewModel.kt | Expone ciudad, días, carga y error; cancela la consulta anterior al cambiar de ciudad |
+| ui/components/PronosticoDialog.kt | Muestra el estado y envía la ciudad elegida o el reintento |
 
 ## APK firmado
 
@@ -106,8 +126,9 @@ contraseñas fuera del repositorio para poder firmar actualizaciones.
 .\gradlew.bat :app:connectedDebugAndroidTest
 ```
 
-El segundo comando requiere emulador o teléfono conectado. Ver los resultados y el
-recorrido de comprobación en [PRUEBAS.md](docs/PRUEBAS.md).
+El segundo comando requiere emulador o teléfono conectado. Las pruebas del pronóstico
+usan MockK para reemplazar el servicio y el repositorio, de modo que no requieren
+internet. Ver los resultados y el recorrido de comprobación en [PRUEBAS.md](docs/PRUEBAS.md).
 
 ## Límites
 

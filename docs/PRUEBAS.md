@@ -1,5 +1,31 @@
 # Pruebas del MVP
 
+## Pronóstico con Retrofit, 1 de diciembre de 2026
+
+El pronóstico pasó a Retrofit y a PronosticoViewModel. Se agregaron MockK y
+kotlinx-coroutines-test para probarlo sin internet:
+
+- PronosticoRepositoryTest (4): un mock de OpenMeteoApiService entrega respuestas
+  controladas. Se comprueba la conversión y el redondeo, los datos nulos, la respuesta
+  sin fechas y que un error de red llegue al ViewModel. `coVerify` confirma que se
+  consultan las coordenadas de la ciudad.
+- PronosticoViewModelTest (4): un mock de PronosticoRepository permite probar la carga
+  inicial, el error con reintento, el cambio de ciudad y que una respuesta tardía de la
+  ciudad anterior no reemplace a la nueva. `Dispatchers.setMain` reemplaza el hilo
+  principal de Android y `advanceUntilIdle` avanza las corrutinas sin esperar.
+
+Resultados en Medium Phone API 36.0:
+
+- Veintiocho pruebas unitarias aprobadas: las veinte anteriores y las ocho del pronóstico.
+  Se comprobó que la prueba de cancelación falla si se quita `consulta?.cancel()`.
+- Lint: sin errores; 39 avisos de recursos sin uso, iconos duplicados y sugerencias de estilo.
+- En el emulador se probaron Santiago, Concepción y Puerto Montt; la rotación conserva
+  los datos y, en modo avión, el error permite reintentar al recuperar la conexión.
+- Diez pruebas instrumentadas aprobadas. Para lograrlo se restauró la dependencia
+  `androidx.uiautomator`, quitada de app/build.gradle.kts el 23 de octubre, y FlujoAppTest
+  se ajustó a la interfaz rediseñada: botones Galería y Cámara, categoría en menú
+  desplegable, flecha Volver del encabezado y resumen con etiqueta y valor separados.
+
 ## Correcciones del 23 de octubre de 2026
 
 Se corrigieron la carga excesiva del fondo, la orientación de fotos, el uso de fuentes

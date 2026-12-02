@@ -5,12 +5,16 @@
 Solucion describe cada ficha. SolucionUiState contiene el catálogo, la búsqueda,
 la categoría, los favoritos y el estado de guardado. LoginUiState contiene los
 campos, errores, carga y sesión. ConsultaUiState contiene datos, errores e imagen.
+CiudadPronostico y DiaPronostico describen el pronóstico; PronosticoUiState
+contiene la ciudad elegida, los días, la carga y el error.
 
 ## Repositorios
 
 SolucionRepository entrega seis fichas locales. PreferenciasRepository tiene una
 única instancia de DataStore y dos claves: sesion_iniciada y favoritos.
 La contraseña y la consulta no se escriben en preferencias.
+PronosticoRepository llama a OpenMeteoApiService, la interfaz que Retrofit implementa
+en RetrofitInstance, y convierte la respuesta JSON en una lista de DiaPronostico.
 
 ## ViewModels
 
@@ -20,10 +24,15 @@ La contraseña y la consulta no se escriben en preferencias.
   y guarda sus cambios. Cerrar sesión conserva los favoritos del dispositivo.
 - ConsultaViewModel valida los cuatro campos y mantiene la imagen seleccionada.
   Cancelar la cámara conserva la imagen anterior. Abrir una consulta nueva la limpia.
+- PronosticoViewModel consulta Santiago al crearse, cambia de ciudad y permite
+  reintentar. Al cambiar de ciudad cancela la consulta anterior para que una
+  respuesta tardía no reemplace los datos nuevos.
 
 Los ViewModels de sesión y soluciones reciben el repositorio desde AppNavigation.
 Sin él, sus pruebas unitarias comprueban reglas en memoria, sin iniciar Android.
-No se usan interfaces, fábricas propias ni servicios externos.
+PronosticoViewModel y PronosticoRepository reciben su dependencia por constructor;
+las pruebas la reemplazan por un mock de MockK. No se usan fábricas propias ni
+inyección de dependencias.
 
 ## Pantallas y navegación
 
@@ -84,5 +93,16 @@ El mensaje se asocia al ID de la ficha para que no aparezca como confirmación e
 3. Con errores permanece en Consulta; sin errores navega a Resumen.
 4. Editar vuelve al formulario conservando su estado. Finalizar llama a
    `limpiarConsulta` y vuelve al catálogo.
+
+### Consultar el pronóstico
+
+1. DetalleScreen abre PronosticoDialog, que obtiene su PronosticoViewModel con
+   `viewModel()`. El ViewModel queda asociado a la ficha abierta y sobrevive a la rotación.
+2. Al crearse, el ViewModel llama a `cargar()`: marca `cargando` y lanza una corrutina.
+3. PronosticoRepository llama a `obtenerPronostico(latitud, longitud)` del ApiService.
+   Retrofit arma `GET https://api.open-meteo.com/v1/forecast?...` y Gson convierte el JSON.
+4. El repositorio entrega la lista de DiaPronostico; el ViewModel actualiza `dias`.
+   Si falla la red, marca `error` y el diálogo muestra Reintentar.
+5. Elegir otra ciudad llama a `seleccionarCiudad`, que cancela la consulta anterior y carga de nuevo.
 
 Ver [pruebas y limitaciones](PRUEBAS.md).
