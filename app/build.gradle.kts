@@ -27,7 +27,7 @@ android {
                 storeFile = file(releaseKeystore.get())
                 storeType = "JKS"
                 storePassword = providers.environmentVariable("DLOG_RELEASE_STORE_PASSWORD").get()
-                keyAlias = "dlog-release"
+                keyAlias = providers.environmentVariable("DLOG_RELEASE_KEY_ALIAS").getOrElse("dlog-release")
                 keyPassword = providers.environmentVariable("DLOG_RELEASE_KEY_PASSWORD").get()
             }
         }
